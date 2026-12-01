@@ -4,14 +4,14 @@ require 'puppet/resource_api'
 
 Puppet::ResourceApi.register_type(
   name: 'influxdb_label',
-  docs: <<-EOS,
-@summary Manages labels in InfluxDB
-@example
-  influxdb_label {'puppetlabs/influxdb':
-    ensure  => present,
-    org     => 'puppetlabs',
-  }
-EOS
+  docs: <<~DOCS,
+    @summary Manages labels in InfluxDB
+    @example
+      influxdb_label {'puppetlabs/influxdb':
+        ensure  => present,
+        org     => 'puppetlabs',
+      }
+  DOCS
   features: ['canonicalize', 'simple_get_filter'],
   attributes: {
     ensure: {
@@ -35,7 +35,7 @@ EOS
     host: {
       type: 'Optional[String]',
       desc: 'The host running InfluxDB',
-      behavior: :parameter
+      behavior: :parameter,
     },
     port: {
       type: 'Optional[Integer]',

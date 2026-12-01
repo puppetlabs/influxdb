@@ -1,8 +1,10 @@
+# frozen_string_literal: true
+
 require 'spec_helper_acceptance'
 
 describe 'influxdb class' do
-  context 'init with default parameters' do
-    it 'installs influxdb' do
+  context 'with default parameters' do
+    it 'installs influxdb' do # rubocop:disable RSpec/NoExpectationExample
       pp = <<-MANIFEST
         include influxdb
       MANIFEST

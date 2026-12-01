@@ -1,12 +1,13 @@
+# frozen_string_literal: true
+
 require 'puppet/http'
 require 'json'
 require 'uri'
 
-# rubocop:disable Style/ClassAndModuleChildren
-module PuppetX
+module PuppetX # rubocop:disable Style/ClassAndModuleChildren
   module Puppetlabs
     # Mixin module to provide constants and instance methods for the providers
-    module PuppetlabsInfluxdb
+    module PuppetlabsInfluxdb # rubocop:disable Metrics/ModuleLength
       class << self
         attr_accessor :host, :port, :token_file, :use_ssl, :use_system_store, :cert_store, :ssl_context, :client_options
       end
@@ -24,8 +25,8 @@ module PuppetX
       attr_accessor :telegraf_hash, :user_map, :label_hash, :auth, :bucket_hash, :dbrp_hash
 
       def initialize
-        @client ||= Puppet.runtime[:http]
-        @cert_store ||= OpenSSL::X509::Store.new
+        @client = Puppet.runtime[:http]
+        @cert_store = OpenSSL::X509::Store.new
         @org_hash = []
         @telegraf_hash = []
         @label_hash = []
@@ -38,15 +39,15 @@ module PuppetX
 
       # Make class instance variables available as instance variables to whichever object calls this method
       # For subclasses which call super, the instance variables will be part of their scope
-      def init_attrs(resources)
+      def init_attrs(resources) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
         # TODO: this can probably be refactored into a proper cache of resources
         resources.each do |resource|
-          @host ||= resource[:host] ? resource[:host] : PuppetlabsInfluxdb.host
-          @port ||= resource[:port] ? resource[:port] : PuppetlabsInfluxdb.port
-          @use_ssl ||= (!resource[:use_ssl].nil?) ? resource[:use_ssl] : PuppetlabsInfluxdb.use_ssl
-          @use_system_store ||= resource[:use_system_store] ? resource[:use_system_store] : PuppetlabsInfluxdb.use_system_store
+          @host ||= resource[:host] || PuppetlabsInfluxdb.host
+          @port ||= resource[:port] || PuppetlabsInfluxdb.port
+          @use_ssl ||= resource[:use_ssl].nil? ? PuppetlabsInfluxdb.use_ssl : resource[:use_ssl]
+          @use_system_store ||= resource[:use_system_store] || PuppetlabsInfluxdb.use_system_store
           @token ||= resource[:token]
-          @token_file ||= resource[:token_file] ? resource[:token_file] : PuppetlabsInfluxdb.token_file
+          @token_file ||= resource[:token_file] || PuppetlabsInfluxdb.token_file
         end
 
         protocol = @use_ssl ? 'https' : 'http'
@@ -80,7 +81,7 @@ module PuppetX
       end
 
       # Helper function to process paginated responses.  Returns an array of responses
-      def influx_get(name, results = [])
+      def influx_get(name, results = []) # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
         # Return the current data if there is no 'next' object
         return results if name.nil?
 
@@ -111,14 +112,14 @@ module PuppetX
         response = @client.post(URI(@influxdb_uri + name), body, headers: @auth.merge({ 'Content-Type' => 'application/json' }), options: @client_options)
         raise Puppet::DevError, "Received HTTP code '#{response.code}' for post #{name} with message '#{response.reason}' '#{body}" unless response.success?
 
-        JSON.parse(response.body ? response.body : '{}')
+        JSON.parse(response.body || '{}')
       end
 
       def influx_put(name, body)
         response = @client.put(URI(@influxdb_uri + name), body, headers: @auth.merge({ 'Content-Type' => 'application/json' }), options: @client_options)
         raise Puppet::DevError, "Received HTTP code #{response.code} for put #{name} with message #{response.reason}" unless response.success?
 
-        JSON.parse(response.body ? response.body : '{}')
+        JSON.parse(response.body || '{}')
       end
 
       # Our HTTP class doesn't have a patch method, so we create the connection and use Net::HTTP manually
@@ -132,7 +133,7 @@ module PuppetX
           response = conn.request(request)
           raise Puppet::DevError, "Received HTTP code #{response.code} for patch #{name} with message #{response.reason}" unless response.is_a?(Net::HTTPSuccess)
 
-          JSON.parse(response.body ? response.body : '{}')
+          JSON.parse(response.body || '{}')
         end
       end
 
@@ -140,7 +141,7 @@ module PuppetX
         response = @client.delete(URI(@influxdb_uri + name), headers: @auth, options: @client_options)
         raise Puppet::DevError, "Received HTTP code #{response.code} for delete #{name} with message #{response.reason}" unless response.success?
 
-        JSON.parse(response.body ? response.body : '{}')
+        JSON.parse(response.body || '{}')
       end
 
       def influx_setup
@@ -150,11 +151,12 @@ module PuppetX
         false
       end
 
-      def get_org_info
+      def org_info # rubocop:disable Metrics/MethodLength
         response = influx_get('/api/v2/orgs')
 
         response.each do |r|
           next unless r['orgs']
+
           r['orgs'].each do |org|
             process_links(org, org['links'])
             @org_hash << org
@@ -166,10 +168,11 @@ module PuppetX
         nil
       end
 
-      def get_bucket_info
+      def bucket_info # rubocop:disable Metrics/MethodLength
         response = influx_get('/api/v2/buckets')
         response.each do |r|
           next unless r['buckets']
+
           r['buckets'].each do |bucket|
             process_links(bucket, bucket['links'])
             @bucket_hash << bucket
@@ -181,14 +184,15 @@ module PuppetX
         nil
       end
 
-      def get_dbrp_info
+      def dbrp_info # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
         # org is a mandatory parameter, so we have to look over each org to get all dbrps
-        # get_org_info must be called before this
+        # org_info must be called before this
         orgs = @org_hash.map { |org| org['id'] }
         orgs.each do |org|
           dbrp_response = influx_get("/api/v2/dbrps?orgID=#{org}")
           dbrp_response.each do |r|
             next unless r['content']
+
             r['content'].each do |dbrp|
               @dbrp_hash << dbrp.merge('name' => dbrp['database'])
             end
@@ -200,10 +204,11 @@ module PuppetX
         nil
       end
 
-      def get_user_info
+      def user_info # rubocop:disable Metrics/MethodLength
         response = influx_get('/api/v2/users')
         response.each do |r|
           next unless r['users']
+
           r['users'].each do |user|
             process_links(user, user['links'])
             @user_map << user
@@ -216,10 +221,11 @@ module PuppetX
       end
 
       # No links entries for labels other than self
-      def get_label_info
+      def label_info # rubocop:disable Metrics/MethodLength
         response = influx_get('/api/v2/labels')
         response.each do |r|
           next unless r['labels']
+
           r['labels'].each do |label|
             @label_hash << label
           end
@@ -236,6 +242,7 @@ module PuppetX
         #   add the results of the "buckets" api call to a "buckets" key
         links.each do |k, v|
           next if (k == 'self') || (k == 'write')
+
           hash[k] = influx_get(v)
         end
       rescue StandardError => e

@@ -46,8 +46,8 @@ Gemfile:
   optional:
     ":development":
     - gem: github_changelog_generator
-      version: '= 1.16.4'
+      version: '= 1.18'
     - gem: concurrent-ruby
-      version: '= 1.1.10'
+      version: '= 1.3.8'
     - gem: 'toml-rb'
     - gem: 'net-ftp'

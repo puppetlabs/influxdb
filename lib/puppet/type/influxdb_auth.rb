@@ -4,22 +4,22 @@ require 'puppet/resource_api'
 
 Puppet::ResourceApi.register_type(
   name: 'influxdb_auth',
-  docs: <<-EOS,
-@summary Manages authentication tokens in InfluxDB
-@example
-  influxdb_auth {"telegraf read token":
-    ensure        => present,
-    org           => 'my_org'
-    permissions   => [
-      {
-        "action"   => "read",
-        "resource" => {
-          "type"   => "telegrafs"
-        }
-      },
-    ],
-  }
-EOS
+  docs: <<~DOCS,
+    @summary Manages authentication tokens in InfluxDB
+    @example
+      influxdb_auth {"telegraf read token":
+        ensure        => present,
+        org           => 'my_org'
+        permissions   => [
+          {
+            "action"   => "read",
+            "resource" => {
+              "type"   => "telegrafs"
+            }
+          },
+        ],
+      }
+  DOCS
   features: ['canonicalize', 'simple_get_filter'],
   attributes: {
     name: {
@@ -52,7 +52,7 @@ EOS
     host: {
       type: 'Optional[String]',
       desc: 'The host running InfluxDB',
-      behavior: :parameter
+      behavior: :parameter,
     },
     port: {
       type: 'Optional[Integer]',
@@ -87,6 +87,6 @@ EOS
       desc: 'Recreate resource if immutable property changes',
       default: false,
       behavior: :parameter,
-    }
+    },
   },
 )

@@ -4,18 +4,18 @@ require 'puppet/resource_api'
 
 Puppet::ResourceApi.register_type(
   name: 'influxdb_setup',
-  docs: <<-EOS,
-@summary Manages initial setup of InfluxDB.  It is recommended to use the influxdb::install class instead of this resource directly.
-@example
-  influxdb_setup {'<influx_fqdn>':
-    ensure     => 'present',
-    token_file => <path_to_token_file>,
-    bucket     => 'my_bucket',
-    org        => 'my_org',
-    username   => 'admin',
-    password   => 'admin',
-  }
-EOS
+  docs: <<~DOCS,
+    @summary Manages initial setup of InfluxDB.  It is recommended to use the influxdb::install class instead of this resource directly.
+    @example
+      influxdb_setup {'<influx_fqdn>':
+        ensure     => 'present',
+        token_file => <path_to_token_file>,
+        bucket     => 'my_bucket',
+        org        => 'my_org',
+        username   => 'admin',
+        password   => 'admin',
+      }
+  DOCS
   features: ['canonicalize'],
   attributes: {
     ensure: {
@@ -31,27 +31,27 @@ EOS
     bucket: {
       type: 'String',
       desc: 'Name of the initial bucket to create',
-      behavior: :parameter
+      behavior: :parameter,
     },
     org: {
       type: 'String',
       desc: 'Name of the initial organization to create',
-      behavior: :parameter
+      behavior: :parameter,
     },
     username: {
       type: 'String',
       desc: 'Name of the initial admin user',
-      behavior: :parameter
+      behavior: :parameter,
     },
     password: {
       type: 'Sensitive[String]',
       desc: 'Initial admin user password',
-      behavior: :parameter
+      behavior: :parameter,
     },
     host: {
       type: 'Optional[String]',
       desc: 'The host running InfluxDB',
-      behavior: :parameter
+      behavior: :parameter,
     },
     port: {
       type: 'Optional[Integer]',

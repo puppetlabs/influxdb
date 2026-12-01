@@ -94,7 +94,7 @@ class influxdb (
   $package_before = if $use_ssl and $manage_ssl {
     [
       File['/etc/influxdb/cert.pem', '/etc/influxdb/key.pem', '/etc/influxdb/ca.pem', '/etc/systemd/system/influxdb.service.d'],
-      Service['influxdb']
+      Service['influxdb'],
     ]
   }
   else {
@@ -133,7 +133,7 @@ class influxdb (
         }
         $package_require = [
           Apt::Source[$repo_name],
-          Class['Apt::Update']
+          Class['Apt::Update'],
         ]
       }
       default: {

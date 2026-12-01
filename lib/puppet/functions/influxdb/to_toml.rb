@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'toml-rb'
 
 Puppet::Functions.create_function(:'influxdb::to_toml') do

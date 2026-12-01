@@ -4,19 +4,19 @@ require 'puppet/resource_api'
 
 Puppet::ResourceApi.register_type(
   name: 'influxdb_user',
-  docs: <<-EOS,
-@summary Manages users in InfluxDB.  Note that currently, passwords can only be set upon creating the user and must be updated manually using the cli.  A user must be added to an organization to be able to log in.
-@example
-  influxdb_user {'bob':
-    ensure   => present,
-    password => Sensitive('thisisbobspassword'),
-  }
+  docs: <<~DOCS,
+    @summary Manages users in InfluxDB.  Note that currently, passwords can only be set upon creating the user and must be updated manually using the cli.  A user must be added to an organization to be able to log in.
+    @example
+      influxdb_user {'bob':
+        ensure   => present,
+        password => Sensitive('thisisbobspassword'),
+      }
 
-  influxdb_org {'my_org':
-    ensure => present,
-    members  => ['bob'],
-  }
-EOS
+      influxdb_org {'my_org':
+        ensure => present,
+        members  => ['bob'],
+      }
+  DOCS
   features: ['canonicalize', 'simple_get_filter'],
   attributes: {
     ensure: {
@@ -42,7 +42,7 @@ EOS
     host: {
       type: 'Optional[String]',
       desc: 'The host running InfluxDB',
-      behavior: :parameter
+      behavior: :parameter,
     },
     port: {
       type: 'Optional[Integer]',

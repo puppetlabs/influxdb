@@ -4,19 +4,19 @@ require 'puppet/resource_api'
 
 Puppet::ResourceApi.register_type(
   name: 'influxdb_dbrp',
-  docs: <<-EOS,
-@summary Manages dbrps, or database and retention policy mappings.  These provide backwards compatibilty for 1.x queries.  Note that these are automatically created by the influxdb_bucket resource, so it isn't necessary to use this resource unless you need to customize them.
-@example
-  influxdb_dbrp {'my_bucket':
-    ensure => present,
-    org    => 'my_org',
-    bucket => 'my_bucket',
-    rp     => 'Forever',
-  }
+  docs: <<~DOCS,
+    @summary Manages dbrps, or database and retention policy mappings.  These provide backwards compatibilty for 1.x queries.  Note that these are automatically created by the influxdb_bucket resource, so it isn't necessary to use this resource unless you need to customize them.
+    @example
+      influxdb_dbrp {'my_bucket':
+        ensure => present,
+        org    => 'my_org',
+        bucket => 'my_bucket',
+        rp     => 'Forever',
+      }
 
-This type provides the ability to manage InfluxDB dbrps
+    This type provides the ability to manage InfluxDB dbrps
 
-EOS
+  DOCS
   features: ['canonicalize', 'simple_get_filter'],
   attributes: {
     ensure: {
@@ -51,7 +51,7 @@ EOS
     host: {
       type: 'Optional[String]',
       desc: 'The host running InfluxDB',
-      behavior: :parameter
+      behavior: :parameter,
     },
     port: {
       type: 'Optional[Integer]',

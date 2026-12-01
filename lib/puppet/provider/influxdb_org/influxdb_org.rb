@@ -4,7 +4,7 @@ require 'puppet/resource_api/simple_provider'
 require_relative '../../../puppet_x/puppetlabs/influxdb/influxdb'
 
 # Implementation for performing initial setup of InfluxDB using the Resource API.
-class Puppet::Provider::InfluxdbOrg::InfluxdbOrg < Puppet::ResourceApi::SimpleProvider
+class Puppet::Provider::InfluxdbOrg::InfluxdbOrg < Puppet::ResourceApi::SimpleProvider # rubocop:disable Metrics/ClassLength
   include PuppetX::Puppetlabs::PuppetlabsInfluxdb
   def initialize
     @canonicalized_resources = []
@@ -20,10 +20,10 @@ class Puppet::Provider::InfluxdbOrg::InfluxdbOrg < Puppet::ResourceApi::SimplePr
     nil
   end
 
-  def get(context, names = nil)
+  def get(context, names = nil) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     init_auth if @auth.empty?
-    get_org_info if @org_hash.empty?
-    get_user_info if @user_map.empty?
+    org_info if @org_hash.empty?
+    user_info if @user_map.empty?
 
     response = influx_get('/api/v2/orgs')
     ret = []
@@ -41,7 +41,7 @@ class Puppet::Provider::InfluxdbOrg::InfluxdbOrg < Puppet::ResourceApi::SimplePr
           token_file: @token_file,
           ensure: 'present',
           members: org_members ? org_members.map { |member| member['name'] } : [],
-          description: value['description']
+          description: value['description'],
         }
       end
     end
@@ -67,12 +67,12 @@ class Puppet::Provider::InfluxdbOrg::InfluxdbOrg < Puppet::ResourceApi::SimplePr
   end
 
   # TODO: make this less ugly
-  def update(context, name, should)
+  def update(context, name, should) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     context.debug("Updating '#{name}' with #{should.inspect}")
     org_id = id_from_name(@org_hash, name)
     org_members = @org_hash.find { |org| org['name'] == name }.dig('members', 0, 'users')
-    cur_members = org_members ? org_members : []
-    should_members = should[:members] ? should[:members] : []
+    cur_members = org_members || []
+    should_members = should[:members] || []
 
     to_remove = cur_members.map { |member| member['name'] } - should_members
     to_add = should_members - cur_members.map { |member| member['name'] }
@@ -107,7 +107,7 @@ class Puppet::Provider::InfluxdbOrg::InfluxdbOrg < Puppet::ResourceApi::SimplePr
       end
     end
 
-    body = { description: should[:description], }
+    body = { description: should[:description] }
     influx_patch("/api/v2/orgs/#{org_id}", JSON.dump(body))
   rescue StandardError => e
     context.err("Error updating org state: #{e.message}")

@@ -20,9 +20,9 @@ class Puppet::Provider::InfluxdbUser::InfluxdbUser < Puppet::ResourceApi::Simple
     nil
   end
 
-  def get(context, names = nil)
+  def get(context, names = nil) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     init_auth if @auth.empty?
-    get_user_info if @user_map.empty?
+    user_info if @user_map.empty?
 
     response = influx_get('/api/v2/users')
     ret = []
@@ -65,7 +65,7 @@ class Puppet::Provider::InfluxdbUser::InfluxdbUser < Puppet::ResourceApi::Simple
     nil
   end
 
-  def update(context, name, should)
+  def update(context, name, should) # rubocop:disable Metrics/MethodLength
     context.debug("Updating '#{name}' with #{should.inspect}")
     user_id = id_from_name(@user_map, name)
     body = {
