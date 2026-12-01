@@ -2,14 +2,16 @@
 
 require 'spec_helper'
 require 'json'
+require 'support/influxdb_http'
 
 ensure_module_defined('Puppet::Provider::InfluxdbDbrp')
 require 'puppet/provider/influxdb_dbrp/influxdb_dbrp'
 require_relative '../../../../../lib/puppet_x/puppetlabs/influxdb/influxdb'
-include PuppetX::Puppetlabs::PuppetlabsInfluxdb
 
 RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
   subject(:provider) { described_class.new }
+
+  include_context 'with an InfluxDB HTTP client'
 
   let(:context) { instance_double('Puppet::ResourceApi::BaseContext', 'context') }
 
@@ -29,14 +31,14 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
       },
       rp: {
         type: 'String',
-      }
+      },
     }
   end
 
   let(:bucket_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/buckets?descending=false&limit=20&offset=0'
+        'self' => '/api/v2/buckets?descending=false&limit=20&offset=0',
       },
       'buckets' => [
         {
@@ -51,19 +53,19 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
             {
               'type' => 'expire',
               'everySeconds' => 2_592_000,
-              'shardGroupDurationSeconds' => 604_800
+              'shardGroupDurationSeconds' => 604_800,
             },
           ],
-          'labels' => { 'links' => { 'self' => '/api/v2/labels' }, 'labels' => [] }
+          'labels' => { 'links' => { 'self' => '/api/v2/labels' }, 'labels' => [] },
         },
-      ]
-    }]
+      ],
+    }
   end
 
   let(:org_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/orgs'
+        'self' => '/api/v2/orgs',
       },
       'orgs' => [
         {
@@ -73,12 +75,12 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
             'self' => '/api/v2/orgs/123',
           },
         },
-      ]
-    }]
+      ],
+    }
   end
 
   let(:dbrp_response) do
-    [{
+    {
       'content' => [
         {
           'id' => '1234567',
@@ -86,25 +88,20 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
           'retention_policy' => 'Forever',
           'default' => true,
           'orgID' => '123',
-          'bucketID' => '12345'
+          'bucketID' => '12345',
         },
-      ]
-    }]
+      ],
+    }
   end
 
   describe '#get' do
     context 'with bucket resources' do
-      # rubocop:disable RSpec/SubjectStub
       it 'processes resources' do
-        provider.instance_variable_set('@use_ssl', true)
-        provider.instance_variable_set('@host', 'foo.bar.com')
-        provider.instance_variable_set('@port', 8086)
-        provider.instance_variable_set('@token_file', '/root/.influxdb_token')
-        provider.instance_variable_set('@token', RSpec::Puppet::Sensitive.new('puppetlabs'))
+        configure_influxdb
 
-        allow(provider).to receive(:influx_get).with('/api/v2/orgs').and_return(org_response)
-        allow(provider).to receive(:influx_get).with('/api/v2/dbrps?orgID=123').and_return(dbrp_response)
-        allow(provider).to receive(:influx_get).with('/api/v2/buckets').and_return(bucket_response)
+        stub_get('/api/v2/orgs', org_response)
+        stub_get('/api/v2/dbrps?orgID=123', dbrp_response)
+        stub_get('/api/v2/buckets', bucket_response)
 
         should_hash = [{
           bucket: 'puppet_data',
@@ -143,7 +140,7 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
 
         # canonicalize will set up the include_system_store and add it to the @client_options hash
         provider.canonicalize(context, resources)
-        expect(provider.instance_variable_get('@client_options').key?(:include_system_store)).to eq true
+        expect(provider.instance_variable_get(:@client_options).key?(:include_system_store)).to be true
       end
     end
 
@@ -165,13 +162,15 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
         }]
 
         provider.canonicalize(context, resources)
-        expect(provider.instance_variable_get('@client_options').key?(:include_system_store)).to eq false
+        expect(provider.instance_variable_get(:@client_options).key?(:include_system_store)).to be false
       end
     end
   end
 
   describe '#create' do
     it 'creates resources' do
+      configure_influxdb
+
       should_hash = {
         bucket: 'puppet_data',
         ensure: 'present',
@@ -186,38 +185,35 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
         database: 'puppet_data',
         org: 'puppetlabs',
         retention_policy: 'Forever',
-        default: true
+        default: true,
       }
 
-      provider.instance_variable_set('@org_hash', [{ 'name' => 'puppetlabs', 'id' => 123 }])
-      provider.instance_variable_set('@bucket_hash', [{ 'name' => 'puppet_data', 'id' => 12_345 }])
+      provider.instance_variable_set(:@org_hash, [{ 'name' => 'puppetlabs', 'id' => 123 }])
+      provider.instance_variable_set(:@bucket_hash, [{ 'name' => 'puppet_data', 'id' => 12_345 }])
       provider.instance_variable_set(
-        '@dbrp_hash',
+        :@dbrp_hash,
         {
-          "content": [
+          content: [
             {
-              "id": '123',
-              "database": 'puppet_data',
-              "retention_policy": 'Forever',
-              "default": true,
-              "orgID": '123',
-              "bucketID": '12345'
+              id: '123',
+              database: 'puppet_data',
+              retention_policy: 'Forever',
+              default: true,
+              orgID: '123',
+              bucketID: '12345',
             },
-          ]
+          ],
         },
       )
 
-      expect(provider).to receive(:influx_post).with(
-        '/api/v2/dbrps?org=puppetlabs',
-        JSON.dump(post_args),
-      )
+      expect_post('/api/v2/dbrps?org=puppetlabs', JSON.dump(post_args))
 
       expect(context).to receive(:debug).with("Creating '#{should_hash[:name]}' with #{should_hash.inspect}")
       provider.create(context, should_hash[:name], should_hash)
     end
   end
 
-  describe '#update' do
+  describe '#update' do # rubocop:disable RSpec/MultipleMemoizedHelpers
     let(:should_hash) do
       {
         bucket: 'puppet_data',
@@ -230,8 +226,10 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
     end
 
     it 'updates resources' do
+      configure_influxdb
+
       provider.instance_variable_set(
-        '@dbrp_hash',
+        :@dbrp_hash,
         [
           {
             'id' => '321',
@@ -240,7 +238,7 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
             'default' => true,
             'orgID' => '123',
             'bucketID' => '12345',
-            'name' => 'puppet_data'
+            'name' => 'puppet_data',
           },
         ],
       )
@@ -248,7 +246,7 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
       patch_args = ['/api/v2/dbrps/321?org=puppetlabs', JSON.dump({ default: should_hash[:is_default], retention_policy: should_hash[:rp] })]
 
       expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
-      expect(provider).to receive(:influx_patch).with(*patch_args)
+      expect_patch(*patch_args)
 
       provider.update(context, should_hash[:name], should_hash)
     end
@@ -256,8 +254,10 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
 
   describe '#delete' do
     it 'deletes resources' do
+      configure_influxdb
+
       provider.instance_variable_set(
-        '@dbrp_hash',
+        :@dbrp_hash,
         [
           {
             'id' => '321',
@@ -266,13 +266,13 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
             'default' => true,
             'orgID' => '123',
             'bucketID' => '12345',
-            'name' => 'puppet_data'
+            'name' => 'puppet_data',
           },
         ],
       )
 
-      provider.instance_variable_set('@org_hash', [{ 'name' => 'puppetlabs', 'id' => 123 }])
-      provider.instance_variable_set('@bucket_hash', [{ 'name' => 'puppet_data', 'id' => 12_345 }])
+      provider.instance_variable_set(:@org_hash, [{ 'name' => 'puppetlabs', 'id' => 123 }])
+      provider.instance_variable_set(:@bucket_hash, [{ 'name' => 'puppet_data', 'id' => 12_345 }])
 
       should_hash = {
         ensure: 'absent',
@@ -280,7 +280,7 @@ RSpec.describe Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp do
       }
 
       expect(context).to receive(:debug).with("Deleting '#{should_hash[:name]}'")
-      expect(provider).to receive(:influx_delete).with('/api/v2/dbrps/321?org=puppetlabs')
+      expect_delete('/api/v2/dbrps/321?org=puppetlabs')
 
       provider.delete(context, should_hash[:name])
     end

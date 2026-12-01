@@ -20,7 +20,7 @@ class Puppet::Provider::InfluxdbSetup::InfluxdbSetup < Puppet::ResourceApi::Simp
     nil
   end
 
-  def get(context)
+  def get(context) # rubocop:disable Metrics/MethodLength
     response = influx_get('/api/v2/setup')[0]
     [
       {
@@ -38,7 +38,7 @@ class Puppet::Provider::InfluxdbSetup::InfluxdbSetup < Puppet::ResourceApi::Simp
     nil
   end
 
-  def create(context, name, should)
+  def create(context, name, should) # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
     context.debug("Creating '#{name}' with #{should.inspect}")
     body = {
       bucket: should[:bucket],

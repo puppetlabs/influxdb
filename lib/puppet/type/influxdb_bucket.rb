@@ -4,16 +4,16 @@ require 'puppet/resource_api'
 
 Puppet::ResourceApi.register_type(
   name: 'influxdb_bucket',
-  docs: <<-EOS,
-@summary Manages InfluxDB buckets
-@example
-  influxdb_bucket {'my_bucket':
-    ensure  => present,
-    org     => 'my_org',
-    labels  => ['my_label1', 'my_label2'],
-    require => Influxdb_org['my_org'],
-  }
-EOS
+  docs: <<~DOCS,
+    @summary Manages InfluxDB buckets
+    @example
+      influxdb_bucket {'my_bucket':
+        ensure  => present,
+        org     => 'my_org',
+        labels  => ['my_label1', 'my_label2'],
+        require => Influxdb_org['my_org'],
+      }
+  DOCS
   features: ['canonicalize', 'simple_get_filter'],
   attributes: {
     ensure: {
@@ -41,7 +41,7 @@ EOS
         'type' => 'expire',
         'everySeconds' => 7_776_000,
         'shardGroupDurationSeconds' => 604_800,
-      }]
+      }],
     },
     members: {
       type: 'Optional[Array[String]]',
@@ -55,7 +55,7 @@ EOS
     host: {
       type: 'Optional[String]',
       desc: 'The host running InfluxDB',
-      behavior: :parameter
+      behavior: :parameter,
     },
     port: {
       type: 'Optional[Integer]',

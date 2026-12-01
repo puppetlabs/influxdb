@@ -4,7 +4,7 @@ require 'puppet/resource_api/simple_provider'
 require_relative '../../../puppet_x/puppetlabs/influxdb/influxdb'
 
 # Implementation for performing initial setup of InfluxDB using the Resource API.
-class Puppet::Provider::InfluxdbBucket::InfluxdbBucket < Puppet::ResourceApi::SimpleProvider
+class Puppet::Provider::InfluxdbBucket::InfluxdbBucket < Puppet::ResourceApi::SimpleProvider # rubocop:disable Metrics/ClassLength
   include PuppetX::Puppetlabs::PuppetlabsInfluxdb
   def initialize
     @canonicalized_resources = []
@@ -20,18 +20,19 @@ class Puppet::Provider::InfluxdbBucket::InfluxdbBucket < Puppet::ResourceApi::Si
     nil
   end
 
-  def get(context, names = nil)
+  def get(context, names = nil) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     init_auth if @auth.empty?
-    get_org_info if @org_hash.empty?
-    get_bucket_info if @bucket_hash.empty?
-    get_label_info if @label_hash.empty?
-    get_dbrp_info if @dbrp_hash.empty?
-    get_user_info if @user_map.empty?
+    org_info if @org_hash.empty?
+    bucket_info if @bucket_hash.empty?
+    label_info if @label_hash.empty?
+    dbrp_info if @dbrp_hash.empty?
+    user_info if @user_map.empty?
 
     response = influx_get('/api/v2/buckets')
     ret = []
     response.each do |r|
       next unless r['buckets']
+
       r['buckets'].select { |s| s['type'] == 'user' && (names.nil? || names.include?(s['name'])) }.each do |bucket|
         dbrp = @dbrp_hash.find { |d| d['bucketID'] == bucket['id'] }
 
@@ -63,7 +64,7 @@ class Puppet::Provider::InfluxdbBucket::InfluxdbBucket < Puppet::ResourceApi::Si
     nil
   end
 
-  def create(context, name, should)
+  def create(context, name, should) # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
     context.debug("Creating '#{name}' with #{should.inspect}")
 
     body = {
@@ -75,7 +76,7 @@ class Puppet::Provider::InfluxdbBucket::InfluxdbBucket < Puppet::ResourceApi::Si
 
     # Update this object's bucket cache to add the one we just created, and call update() if we need to create lables, members, or dbrps
     @bucket_hash = []
-    get_bucket_info
+    bucket_info
 
     update(context, name, should) if should[:labels] || should[:members] || should[:create_dbrp]
   rescue StandardError => e
@@ -84,12 +85,12 @@ class Puppet::Provider::InfluxdbBucket::InfluxdbBucket < Puppet::ResourceApi::Si
     nil
   end
 
-  def update(context, name, should)
+  def update(context, name, should) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     context.debug("Updating '#{name}' with #{should.inspect}")
     bucket_id = id_from_name(@bucket_hash, name)
 
-    should_members = should[:members] ? should[:members] : []
-    should_labels = should[:labels] ? should[:labels] : []
+    should_members = should[:members] || []
+    should_labels = should[:labels] || []
 
     bucket_members = @bucket_hash.find { |bucket| bucket['name'] == name }.dig('members', 0, 'users')
     bucket_members = bucket_members ? bucket_members.map { |user| user['name'] } : []

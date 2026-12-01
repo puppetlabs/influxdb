@@ -2,14 +2,16 @@
 
 require 'spec_helper'
 require 'json'
+require 'support/influxdb_http'
 
 ensure_module_defined('Puppet::Provider::InfluxdbBucket')
 require 'puppet/provider/influxdb_bucket/influxdb_bucket'
 require_relative '../../../../../lib/puppet_x/puppetlabs/influxdb/influxdb'
-include PuppetX::Puppetlabs::PuppetlabsInfluxdb
 
-RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
+RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do # rubocop:disable RSpec/MultipleMemoizedHelpers
   subject(:provider) { described_class.new }
+
+  include_context 'with an InfluxDB HTTP client'
 
   let(:context) { instance_double('Puppet::ResourceApi::BaseContext', 'context') }
 
@@ -32,14 +34,14 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
       },
       create_dbrp: {
         type: 'Boolean',
-      }
+      },
     }
   end
 
   let(:bucket_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/buckets?descending=false&limit=20&offset=0'
+        'self' => '/api/v2/buckets?descending=false&limit=20&offset=0',
       },
       'buckets' => [
         {
@@ -54,19 +56,19 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
             {
               'type' => 'expire',
               'everySeconds' => 2_592_000,
-              'shardGroupDurationSeconds' => 604_800
+              'shardGroupDurationSeconds' => 604_800,
             },
           ],
-          'labels' => { 'links' => { 'self' => '/api/v2/labels' }, 'labels' => [] }
+          'labels' => { 'links' => { 'self' => '/api/v2/labels' }, 'labels' => [] },
         },
-      ]
-    }]
+      ],
+    }
   end
 
   let(:org_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/orgs'
+        'self' => '/api/v2/orgs',
       },
       'orgs' => [
         {
@@ -76,14 +78,14 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
             'self' => '/api/v2/orgs/123',
           },
         },
-      ]
-    }]
+      ],
+    }
   end
 
   let(:label_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/labels'
+        'self' => '/api/v2/labels',
       },
       'labels' => [
         {
@@ -94,30 +96,30 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
             'self' => '/api/v2/labels/1234',
           },
         },
-      ]
-    }]
+      ],
+    }
   end
 
   let(:user_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/users'
+        'self' => '/api/v2/users',
       },
       'users' => [
         {
           'links' => {
-            'self' => '/api/v2/users/123456'
+            'self' => '/api/v2/users/123456',
           },
           'id' => '123456',
           'name' => 'admin',
-          'status' => 'active'
+          'status' => 'active',
         },
-      ]
-    }]
+      ],
+    }
   end
 
   let(:dbrp_response) do
-    [{
+    {
       'content' => [
         {
           'id' => '1234567',
@@ -125,28 +127,23 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
           'retention_policy' => 'Forever',
           'default' => true,
           'orgID' => '123',
-          'bucketID' => '12345'
+          'bucketID' => '12345',
         },
-      ]
-    }]
+      ],
+    }
   end
 
-  describe '#get' do
+  describe '#get' do # rubocop:disable RSpec/MultipleMemoizedHelpers
     # You must create a bucket during initial setup, so there will always be one returned by the provider
-    context 'with bucket resources' do
-      # rubocop:disable RSpec/SubjectStub
+    context 'with bucket resources' do # rubocop:disable RSpec/MultipleMemoizedHelpers
       it 'processes resources' do
-        allow(provider).to receive(:influx_get).with('/api/v2/orgs').and_return(org_response)
-        allow(provider).to receive(:influx_get).with('/api/v2/buckets').and_return(bucket_response)
-        allow(provider).to receive(:influx_get).with('/api/v2/labels').and_return(label_response)
-        allow(provider).to receive(:influx_get).with('/api/v2/dbrps?orgID=123').and_return(dbrp_response)
-        allow(provider).to receive(:influx_get).with('/api/v2/users').and_return(user_response)
+        configure_influxdb
 
-        provider.instance_variable_set('@use_ssl', true)
-        provider.instance_variable_set('@host', 'foo.bar.com')
-        provider.instance_variable_set('@port', 8086)
-        provider.instance_variable_set('@token_file', '/root/.influxdb_token')
-        provider.instance_variable_set('@token', RSpec::Puppet::Sensitive.new('puppetlabs'))
+        stub_get('/api/v2/orgs', org_response)
+        stub_get('/api/v2/buckets', bucket_response)
+        stub_get('/api/v2/labels', label_response)
+        stub_get('/api/v2/dbrps?orgID=123', dbrp_response)
+        stub_get('/api/v2/users', user_response)
 
         should_hash = [
           { name: 'puppet_data',
@@ -167,7 +164,7 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
       end
     end
 
-    context 'when using the system store' do
+    context 'when using the system store' do # rubocop:disable RSpec/MultipleMemoizedHelpers
       it 'configures and uses the ssl context' do
         resources = [
           { name: 'puppet_data',
@@ -187,11 +184,11 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
 
         # canonicalize will set up the include_system_store and add it to the @client_options hash
         provider.canonicalize(context, resources)
-        expect(provider.instance_variable_get('@client_options').key?(:include_system_store)).to eq true
+        expect(provider.instance_variable_get(:@client_options).key?(:include_system_store)).to be true
       end
     end
 
-    context 'when not using the system store' do
+    context 'when not using the system store' do # rubocop:disable RSpec/MultipleMemoizedHelpers
       it 'does not configure and uses the ssl context' do
         resources = [
           { name: 'puppet_data',
@@ -210,12 +207,12 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
         ]
 
         provider.canonicalize(context, resources)
-        expect(provider.instance_variable_get('@client_options').key?(:include_system_store)).to eq false
+        expect(provider.instance_variable_get(:@client_options).key?(:include_system_store)).to be false
       end
     end
   end
 
-  describe '#create' do
+  describe '#create' do # rubocop:disable RSpec/MultipleMemoizedHelpers
     let(:should_hash) do
       {
         name: 'puppet_data',
@@ -224,21 +221,23 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
     end
 
     it 'creates resources' do
+      configure_influxdb
+
       post_args = ['/api/v2/buckets', JSON.dump({ name: 'puppet_data', orgId: 123, retentionRules: nil })]
 
-      provider.instance_variable_set('@org_hash', [{ 'name' => 'puppetlabs', 'id' => 123 }])
-      provider.instance_variable_set('@bucket_hash', [{ 'name' => 'puppet_data', 'id' => 12_345 }])
+      provider.instance_variable_set(:@org_hash, [{ 'name' => 'puppetlabs', 'id' => 123 }])
+      provider.instance_variable_set(:@bucket_hash, [{ 'name' => 'puppet_data', 'id' => 12_345 }])
 
-      allow(provider).to receive(:influx_get).with('/api/v2/buckets').and_return(bucket_response)
-      allow(provider).to receive(:influx_post).with(*post_args)
+      stub_get('/api/v2/buckets', bucket_response, headers: {})
+      expect_post(*post_args)
 
       expect(context).to receive(:debug).with("Creating '#{should_hash[:name]}' with #{should_hash.inspect}")
       provider.create(context, should_hash[:name], should_hash)
     end
   end
 
-  describe '#update' do
-    context 'without users' do
+  describe '#update' do # rubocop:disable RSpec/MultipleMemoizedHelpers
+    context 'without users' do # rubocop:disable RSpec/MultipleMemoizedHelpers
       let(:should_hash) do
         {
           name: 'puppet_data',
@@ -247,30 +246,32 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
           retention_rules: [{
             type: 'expire',
             everySeconds: 2_592_000,
-            shardGroupDurationSeconds: 604_800
-          }]
+            shardGroupDurationSeconds: 604_800,
+          }],
         }
       end
 
       it 'warns about missing users' do
+        configure_influxdb
+
         provider.instance_variable_set(
-          '@bucket_hash',
+          :@bucket_hash,
           [
             {
               'name' => 'puppet_data',
               'id' => 12_345,
               'labels' => [{
                 'links' => {
-                  'self' => '/api/v2/labels'
+                  'self' => '/api/v2/labels',
                 },
                 'labels' => [],
                 'members' => [{
                   'links' => {
-                    'self' => '/api/v2/buckets/12345/members'
+                    'self' => '/api/v2/buckets/12345/members',
                   },
-                  'users' => []
-                }]
-              }]
+                  'users' => [],
+                }],
+              }],
             },
           ],
         )
@@ -279,13 +280,13 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
         expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
         expect(context).to receive(:warning).with('Could not find user Alice')
         expect(context).to receive(:warning).with('Could not find user Bob')
-        expect(provider).to receive(:influx_patch).with(*patch_args)
+        expect_patch(*patch_args)
 
         provider.update(context, should_hash[:name], should_hash)
       end
     end
 
-    context 'with users' do
+    context 'with users' do # rubocop:disable RSpec/MultipleMemoizedHelpers
       let(:should_hash) do
         {
           name: 'puppet_data',
@@ -294,52 +295,54 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
           retention_rules: [{
             type: 'expire',
             everySeconds: 2_592_000,
-            shardGroupDurationSeconds: 604_800
-          }]
+            shardGroupDurationSeconds: 604_800,
+          }],
         }
       end
 
       it 'adds users to the bucket' do
+        configure_influxdb
+
         provider.instance_variable_set(
-          '@bucket_hash',
+          :@bucket_hash,
           [
             {
               'name' => 'puppet_data',
               'id' => 12_345,
               'labels' => [{
                 'links' => {
-                  'self' => '/api/v2/labels'
+                  'self' => '/api/v2/labels',
                 },
-                'labels' => []
+                'labels' => [],
               }],
               'members' => [{
                 'links' => {
-                  'self' => '/api/v2/buckets/12345/members'
+                  'self' => '/api/v2/buckets/12345/members',
                 },
-                'users' => []
-              }]
+                'users' => [],
+              }],
             },
           ],
         )
 
         provider.instance_variable_set(
-          '@user_map',
+          :@user_map,
           [
             {
               'links' => {
-                'self' => '/api/v2/users/321'
+                'self' => '/api/v2/users/321',
               },
               'id' => '321',
               'name' => 'Bob',
-              'status' => 'active'
+              'status' => 'active',
             },
             {
               'links' => {
-                'self' => '/api/v2/users/4321'
+                'self' => '/api/v2/users/4321',
               },
               'id' => '4321',
               'name' => 'Alice',
-              'status' => 'active'
+              'status' => 'active',
             },
           ],
         )
@@ -348,42 +351,44 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
 
         expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
         expect(context).not_to receive(:warning)
-        expect(provider).to receive(:influx_patch).with(*patch_args)
-        expect(provider).to receive(:influx_post).with('/api/v2/buckets/12345/members', JSON.dump({ id: '4321' }))
-        expect(provider).to receive(:influx_post).with('/api/v2/buckets/12345/members', JSON.dump({ id: '321' }))
+        expect_patch(*patch_args)
+        expect_post('/api/v2/buckets/12345/members', JSON.dump({ id: '4321' }))
+        expect_post('/api/v2/buckets/12345/members', JSON.dump({ id: '321' }))
 
         provider.update(context, should_hash[:name], should_hash)
       end
     end
 
-    context 'without labels' do
+    context 'without labels' do # rubocop:disable RSpec/MultipleMemoizedHelpers
       let(:should_hash) do
         {
           name: 'puppet_data',
           org: 'puppetlabs',
-          labels: ['label_1', 'label_2']
+          labels: ['label_1', 'label_2'],
         }
       end
 
       it 'warns about missing labels' do
+        configure_influxdb
+
         provider.instance_variable_set(
-          '@bucket_hash',
+          :@bucket_hash,
           [
             {
               'name' => 'puppet_data',
               'id' => 12_345,
               'labels' => [{
                 'links' => {
-                  'self' => '/api/v2/labels'
+                  'self' => '/api/v2/labels',
                 },
-                'labels' => []
+                'labels' => [],
               }],
               'members' => [{
                 'links' => {
-                  'self' => '/api/v2/buckets/12345/members'
+                  'self' => '/api/v2/buckets/12345/members',
                 },
-                'users' => []
-              }]
+                'users' => [],
+              }],
             },
           ],
         )
@@ -393,56 +398,58 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
         expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
         expect(context).to receive(:warning).with('Could not find label label_1')
         expect(context).to receive(:warning).with('Could not find label label_2')
-        expect(provider).to receive(:influx_patch).with(*patch_args)
+        expect_patch(*patch_args)
 
         provider.update(context, should_hash[:name], should_hash)
       end
     end
 
-    context 'with labels' do
+    context 'with labels' do # rubocop:disable RSpec/MultipleMemoizedHelpers
       let(:should_hash) do
         {
           name: 'puppet_data',
           org: 'puppetlabs',
-          labels: ['label_1', 'label_2']
+          labels: ['label_1', 'label_2'],
         }
       end
 
       it 'adds labels to the bucket' do
+        configure_influxdb
+
         provider.instance_variable_set(
-          '@bucket_hash',
+          :@bucket_hash,
           [
             {
               'name' => 'puppet_data',
               'id' => 12_345,
               'labels' => [{
                 'links' => {
-                  'self' => '/api/v2/labels'
+                  'self' => '/api/v2/labels',
                 },
-                'labels' => []
+                'labels' => [],
               }],
               'members' => [{
                 'links' => {
-                  'self' => '/api/v2/buckets/12345/members'
+                  'self' => '/api/v2/buckets/12345/members',
                 },
-                'users' => []
-              }]
+                'users' => [],
+              }],
             },
           ],
         )
 
         provider.instance_variable_set(
-          '@label_hash',
+          :@label_hash,
           [
             {
               'id' => '321',
               'orgID' => '123',
-              'name' => 'label_1'
+              'name' => 'label_1',
             },
             {
               'id' => '3210',
               'orgID' => '123',
-              'name' => 'label_2'
+              'name' => 'label_2',
             },
           ],
         )
@@ -451,35 +458,37 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
 
         expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
         expect(context).not_to receive(:warning)
-        expect(provider).to receive(:influx_patch).with(*patch_args)
-        expect(provider).to receive(:influx_post).with('/api/v2/buckets/12345/labels', JSON.dump({ labelID: '321' }))
-        expect(provider).to receive(:influx_post).with('/api/v2/buckets/12345/labels', JSON.dump({ labelID: '3210' }))
+        expect_patch(*patch_args)
+        expect_post('/api/v2/buckets/12345/labels', JSON.dump({ labelID: '321' }))
+        expect_post('/api/v2/buckets/12345/labels', JSON.dump({ labelID: '3210' }))
 
         provider.update(context, should_hash[:name], should_hash)
       end
     end
   end
 
-  describe '#delete' do
+  describe '#delete' do # rubocop:disable RSpec/MultipleMemoizedHelpers
     it 'deletes resources' do
+      configure_influxdb
+
       provider.instance_variable_set(
-        '@bucket_hash',
+        :@bucket_hash,
         [
           {
             'name' => 'puppet_data',
             'id' => 12_345,
             'labels' => {
               'links' => {
-                'self' => '/api/v2/labels'
+                'self' => '/api/v2/labels',
               },
-              'labels' => []
+              'labels' => [],
             },
             'members' => {
               'links' => {
-                'self' => '/api/v2/buckets/12345/members'
+                'self' => '/api/v2/buckets/12345/members',
               },
-              'users' => []
-            }
+              'users' => [],
+            },
           },
         ],
       )
@@ -490,7 +499,7 @@ RSpec.describe Puppet::Provider::InfluxdbBucket::InfluxdbBucket do
       }
 
       expect(context).to receive(:debug).with("Deleting '#{should_hash[:name]}'")
-      expect(provider).to receive(:influx_delete).with('/api/v2/buckets/12345')
+      expect_delete('/api/v2/buckets/12345')
 
       provider.delete(context, should_hash[:name])
     end

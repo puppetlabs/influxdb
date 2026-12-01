@@ -22,11 +22,11 @@ class Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp < Puppet::ResourceApi::Simple
     nil
   end
 
-  def get(context, names = nil)
+  def get(context, names = nil) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     init_auth if @auth.empty?
-    get_org_info if @org_hash.empty?
-    get_bucket_info if @bucket_hash.empty?
-    get_dbrp_info if @dbrp_hash.empty?
+    org_info if @org_hash.empty?
+    bucket_info if @bucket_hash.empty?
+    dbrp_info if @dbrp_hash.empty?
 
     @dbrp_hash.select { |s| names.nil? || names.include?(s['database']) }.reduce([]) do |memo, value|
       memo + [
@@ -51,7 +51,7 @@ class Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp < Puppet::ResourceApi::Simple
     nil
   end
 
-  def create(context, name, should)
+  def create(context, name, should) # rubocop:disable Metrics/MethodLength
     context.debug("Creating '#{name}' with #{should.inspect}")
 
     body = {
@@ -68,7 +68,7 @@ class Puppet::Provider::InfluxdbDbrp::InfluxdbDbrp < Puppet::ResourceApi::Simple
     nil
   end
 
-  def update(context, name, should)
+  def update(context, name, should) # rubocop:disable Metrics/MethodLength
     context.debug("Updating '#{name}' with #{should.inspect}")
 
     dbrp_id = id_from_name(@dbrp_hash, name)

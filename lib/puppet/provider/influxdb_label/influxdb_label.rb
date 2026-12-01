@@ -20,16 +20,17 @@ class Puppet::Provider::InfluxdbLabel::InfluxdbLabel < Puppet::ResourceApi::Simp
     nil
   end
 
-  def get(context, names = nil)
+  def get(context, names = nil) # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     init_auth if @auth.empty?
-    get_org_info if @org_hash.empty?
-    get_label_info if @label_hash.empty?
+    org_info if @org_hash.empty?
+    label_info if @label_hash.empty?
 
     response = influx_get('/api/v2/labels')
     ret = []
 
     response.each do |r|
       next unless r['labels']
+
       r['labels'].select { |s| names.nil? || names.include?(s['name']) }.each do |label|
         ret << {
           name: label['name'],
@@ -52,7 +53,7 @@ class Puppet::Provider::InfluxdbLabel::InfluxdbLabel < Puppet::ResourceApi::Simp
     nil
   end
 
-  def create(context, name, should)
+  def create(context, name, should) # rubocop:disable Metrics/MethodLength
     context.debug("Creating '#{name}' with #{should.inspect}")
 
     body = {
@@ -68,7 +69,7 @@ class Puppet::Provider::InfluxdbLabel::InfluxdbLabel < Puppet::ResourceApi::Simp
     nil
   end
 
-  def update(context, name, should)
+  def update(context, name, should) # rubocop:disable Metrics/MethodLength
     context.debug("Updating '#{name}' with #{should.inspect}")
 
     label_id = id_from_name(@label_hash, name)

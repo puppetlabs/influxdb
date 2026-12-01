@@ -1,7 +1,9 @@
+# frozen_string_literal: true
+
 require 'uri'
 require 'json'
 
-Puppet::Functions.create_function(:'influxdb::retrieve_token') do
+Puppet::Functions.create_function(:'influxdb::retrieve_token') do # rubocop:disable Metrics/BlockLength
   dispatch :retrieve_token_file do
     param 'String', :uri
     param 'String', :token_name
@@ -16,7 +18,7 @@ Puppet::Functions.create_function(:'influxdb::retrieve_token') do
     optional_param 'Boolean', :use_system_store
   end
 
-  def retrieve_token_file(uri, token_name, admin_token_file, use_system_store = false)
+  def retrieve_token_file(uri, token_name, admin_token_file, use_system_store = false) # rubocop:disable Style/OptionalBooleanParameter -- optional_param is passed as a positional arguement by Puppet
     admin_token = File.read(admin_token_file)
     retrieve_token(uri, token_name, admin_token, use_system_store)
   rescue Errno::EISDIR, Errno::EACCES, Errno::ENOENT => e
@@ -24,10 +26,8 @@ Puppet::Functions.create_function(:'influxdb::retrieve_token') do
     nil
   end
 
-  def retrieve_token(uri, token_name, admin_token, use_system_store = false)
-    if admin_token.is_a?(Puppet::Pops::Types::PSensitiveType::Sensitive)
-      admin_token = admin_token.unwrap
-    end
+  def retrieve_token(uri, token_name, admin_token, use_system_store = false) # rubocop:disable Metrics/AbcSize, Metrics/MethodLength, Metrics/PerceivedComplexity, Style/OptionalBooleanParameter
+    admin_token = admin_token.unwrap if admin_token.is_a?(Puppet::Pops::Types::PSensitiveType::Sensitive)
 
     client = Puppet.runtime[:http]
     client_options = if use_system_store
@@ -36,7 +36,7 @@ Puppet::Functions.create_function(:'influxdb::retrieve_token') do
                        {}
                      end
 
-    response = client.get(URI(uri + '/api/v2/authorizations'),
+    response = client.get(URI(File.join(uri, '/api/v2/authorizations')),
                           headers: { 'Authorization' => "Token #{admin_token}" }, options: client_options)
 
     if response.success?

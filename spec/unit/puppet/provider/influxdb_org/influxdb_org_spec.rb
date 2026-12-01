@@ -2,14 +2,16 @@
 
 require 'spec_helper'
 require 'json'
+require 'support/influxdb_http'
 
 ensure_module_defined('Puppet::Provider::InfluxdbOrg')
 require 'puppet/provider/influxdb_org/influxdb_org'
 require_relative '../../../../../lib/puppet_x/puppetlabs/influxdb/influxdb'
-include PuppetX::Puppetlabs::PuppetlabsInfluxdb
 
 RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
   subject(:provider) { described_class.new }
+
+  include_context 'with an InfluxDB HTTP client'
 
   let(:context) { instance_double('Puppet::ResourceApi::BaseContext', 'context') }
 
@@ -23,14 +25,14 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
       },
       description: {
         type: 'Optional[String]',
-      }
+      },
     }
   end
 
   let(:org_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/orgs'
+        'self' => '/api/v2/orgs',
       },
       'orgs' => [
         {
@@ -40,39 +42,34 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
             'self' => '/api/v2/orgs/123',
           },
         },
-      ]
-    }]
+      ],
+    }
   end
 
   let(:user_response) do
-    [{
+    {
       'links' => {
-        'self' => '/api/v2/users'
+        'self' => '/api/v2/users',
       },
       'users' => [
         {
           'links' => {
-            'self' => '/api/v2/users/123456'
+            'self' => '/api/v2/users/123456',
           },
           'id' => '123456',
           'name' => 'admin',
-          'status' => 'active'
+          'status' => 'active',
         },
-      ]
-    }]
+      ],
+    }
   end
 
   describe '#get' do
-    # rubocop:disable RSpec/SubjectStub
     it 'processes resources' do
-      provider.instance_variable_set('@use_ssl', true)
-      provider.instance_variable_set('@host', 'foo.bar.com')
-      provider.instance_variable_set('@port', 8086)
-      provider.instance_variable_set('@token_file', '/root/.influxdb_token')
-      provider.instance_variable_set('@token', RSpec::Puppet::Sensitive.new('puppetlabs'))
+      configure_influxdb
 
-      allow(provider).to receive(:influx_get).with('/api/v2/orgs').and_return(org_response)
-      allow(provider).to receive(:influx_get).with('/api/v2/users').and_return(user_response)
+      stub_get('/api/v2/orgs', org_response)
+      stub_get('/api/v2/users', user_response)
 
       should_hash = [
         {
@@ -110,7 +107,7 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
 
         # canonicalize will set up the include_system_store and add it to the @client_options hash
         provider.canonicalize(context, resources)
-        expect(provider.instance_variable_get('@client_options').key?(:include_system_store)).to eq true
+        expect(provider.instance_variable_get(:@client_options).key?(:include_system_store)).to be true
       end
     end
 
@@ -133,7 +130,7 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
         ]
 
         provider.canonicalize(context, resources)
-        expect(provider.instance_variable_get('@client_options').key?(:include_system_store)).to eq false
+        expect(provider.instance_variable_get(:@client_options).key?(:include_system_store)).to be false
       end
     end
   end
@@ -147,9 +144,11 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
     end
 
     it 'creates resources' do
+      configure_influxdb
+
       post_args = ['/api/v2/orgs', JSON.dump(should_hash)]
 
-      expect(provider).to receive(:influx_post).with(*post_args)
+      expect_post(*post_args)
       expect(context).to receive(:debug).with("Creating '#{should_hash[:name]}' with #{should_hash.inspect}")
 
       provider.create(context, should_hash[:name], should_hash)
@@ -162,30 +161,32 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
         {
           name: 'puppetlabs',
           description: 'A new description',
-          members: ['Alice', 'Bob']
+          members: ['Alice', 'Bob'],
         }
       end
 
       it 'adds users to the org' do
-        provider.instance_variable_set('@org_hash', [{ 'name' => 'puppetlabs', 'id' => 123 }])
+        configure_influxdb
+
+        provider.instance_variable_set(:@org_hash, [{ 'name' => 'puppetlabs', 'id' => 123 }])
         provider.instance_variable_set(
-          '@user_map',
+          :@user_map,
           [
             {
               'links' => {
-                'self' => '/api/v2/users/321'
+                'self' => '/api/v2/users/321',
               },
               'id' => '321',
               'name' => 'Bob',
-              'status' => 'active'
+              'status' => 'active',
             },
             {
               'links' => {
-                'self' => '/api/v2/users/4321'
+                'self' => '/api/v2/users/4321',
               },
               'id' => '4321',
               'name' => 'Alice',
-              'status' => 'active'
+              'status' => 'active',
             },
           ],
         )
@@ -195,9 +196,9 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
         expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
         expect(context).not_to receive(:warning)
 
-        expect(provider).to receive(:influx_patch).with(*patch_args)
-        expect(provider).to receive(:influx_post).with('/api/v2/orgs/123/members', JSON.dump({ name: 'Alice', id: '4321' }))
-        expect(provider).to receive(:influx_post).with('/api/v2/orgs/123/members', JSON.dump({ name: 'Bob', id: '321' }))
+        expect_patch(*patch_args)
+        expect_post('/api/v2/orgs/123/members', JSON.dump({ name: 'Alice', id: '4321' }))
+        expect_post('/api/v2/orgs/123/members', JSON.dump({ name: 'Bob', id: '321' }))
 
         provider.update(context, should_hash[:name], should_hash)
       end
@@ -207,18 +208,20 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
       let(:should_hash) do
         {
           name: 'puppetlabs',
-          members: ['Alice', 'Bob']
+          members: ['Alice', 'Bob'],
         }
       end
 
       it 'warns about missing users' do
-        provider.instance_variable_set('@org_hash', [{ 'name' => 'puppetlabs', 'id' => 123 }])
+        configure_influxdb
+
+        provider.instance_variable_set(:@org_hash, [{ 'name' => 'puppetlabs', 'id' => 123 }])
         patch_args = ['/api/v2/orgs/123', JSON.dump({ description: nil })]
 
         expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
         expect(context).to receive(:warning).with('Could not find user Alice')
         expect(context).to receive(:warning).with('Could not find user Bob')
-        expect(provider).to receive(:influx_patch).with(*patch_args)
+        expect_patch(*patch_args)
 
         provider.update(context, should_hash[:name], should_hash)
       end
@@ -228,18 +231,20 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
       let(:should_hash) do
         {
           name: 'puppetlabs',
-          members: ['admin']
+          members: ['admin'],
         }
       end
 
       it 'does not add the admin user' do
-        provider.instance_variable_set('@org_hash', [{ 'name' => 'puppetlabs', 'id' => 123 }])
+        configure_influxdb
+
+        provider.instance_variable_set(:@org_hash, [{ 'name' => 'puppetlabs', 'id' => 123 }])
         patch_args = ['/api/v2/orgs/123', JSON.dump({ description: nil })]
 
         expect(context).to receive(:debug).with("Updating '#{should_hash[:name]}' with #{should_hash.inspect}")
         expect(context).to receive(:warning).with('Unable to add the admin user.  Please remove it from your members[] entry.')
-        expect(provider).to receive(:influx_patch).with(*patch_args)
-        expect(provider).not_to receive(:influx_post)
+        expect_patch(*patch_args)
+        expect(http_client).not_to receive(:post)
 
         provider.update(context, should_hash[:name], should_hash)
       end
@@ -248,7 +253,9 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
 
   describe '#delete' do
     it 'deletes resources' do
-      provider.instance_variable_set('@org_hash', [{ 'name' => 'puppetlabs', 'id' => 123 }])
+      configure_influxdb
+
+      provider.instance_variable_set(:@org_hash, [{ 'name' => 'puppetlabs', 'id' => 123 }])
 
       should_hash = {
         ensure: 'absent',
@@ -256,7 +263,7 @@ RSpec.describe Puppet::Provider::InfluxdbOrg::InfluxdbOrg do
       }
 
       expect(context).to receive(:debug).with("Deleting '#{should_hash[:name]}'")
-      expect(provider).to receive(:influx_delete).with('/api/v2/orgs/123')
+      expect_delete('/api/v2/orgs/123')
 
       provider.delete(context, should_hash[:name])
     end
