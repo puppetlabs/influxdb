@@ -23,3 +23,8 @@ jobs:
     name: "PE latest Testing"
     needs: spec_testing
     uses: ./.github/workflows/pe_latest_testing.yml
+
+  n1_testing:
+    name: "PE N-1 Testing"
+    needs: spec_testing
+    uses: ./.github/workflows/pe_n1_testing.yml
