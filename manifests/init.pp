@@ -119,23 +119,44 @@ class influxdb (
         $package_require = Yumrepo[$repo_name]
       }
       'Debian': {
-        include apt
-        apt::source { $repo_name:
-          ensure   => 'present',
-          comment  => 'The InfluxDB2 repository',
-          location => $repo_url,
-          release  => 'stable',
-          repos    => 'main',
-          key      => {
-            'id'     => $repo_gpg_key_id,
-            'source' => $repo_gpg_key_url,
-          },
-        }
-        $package_require = [
-          Apt::Source[$repo_name],
-          Class['Apt::Update']
-        ]
-      }
+  include apt
+
+  # Ensure the keyring directory exists for signed-by scoped trust
+  ensure_resource('file', 'keyrings', {
+    ensure => directory,
+    path   => '/etc/apt/keyrings',
+    owner  => 'root',
+    group  => 'root',
+    mode   => '0755',
+  })
+
+  # Deploy bundled InfluxData repository keyring
+  file { '/etc/apt/keyrings/influxdata-archive.gpg':
+    ensure  => file,
+    source  => 'puppet:///modules/influxdb/influxdata-archive.gpg',
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0644',
+    require => File['keyrings'],
+  }
+
+  # Configure the InfluxData repository using signed-by trust scoping
+  apt::source { $repo_name:
+    ensure   => 'present',
+    comment  => 'The InfluxDB2 repository',
+    location => $repo_url,
+    release  => 'stable',
+    repos    => 'main',
+    keyring  => '/etc/apt/keyrings/influxdata-archive.gpg',
+
+    require  => File['/etc/apt/keyrings/influxdata-archive.gpg'],
+  }
+
+  $package_require = [
+    Apt::Source[$repo_name],
+    Class['Apt::Update'],
+  ]
+}
       default: {
         notify { 'influxdb_repo_warn':
           message  => "Unable to manage repo on ${facts['os']['family']}, using archive source",
