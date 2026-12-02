@@ -149,7 +149,7 @@ class influxdb (
     repos    => 'main',
     keyring  => '/etc/apt/keyrings/influxdata-archive.gpg',
 
-    require => File['/etc/apt/keyrings/influxdata-archive.gpg'],
+    require  => File['/etc/apt/keyrings/influxdata-archive.gpg'],
   }
 
   $package_require = [
