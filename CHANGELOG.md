@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Fixed
 
 - Update InfluxData's signing key fingerprint by @pebtron in https://github.com/puppetlabs/influxdb/pull/124
+- Defer provider host and token file defaults until first use, avoiding Facter lookups at module load by @actowery in https://github.com/puppetlabs/influxdb/pull/129
 
 ## [v3.0.1](https://github.com/puppetlabs/influxdb/compare/v3.0.0...v3.0.1) (2026-02-05)
 
