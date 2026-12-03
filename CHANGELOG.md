@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- (PUPSUP-200) Fix the initial setup password sensitivity warning without attempting to update existing passwords ([#134](https://github.com/puppetlabs/influxdb/issues/134))
 - Update InfluxData's signing key fingerprint by @pebtron in https://github.com/puppetlabs/influxdb/pull/124
 - Defer provider host and token file defaults until first use, avoiding Facter lookups at module load by @actowery in https://github.com/puppetlabs/influxdb/pull/129
 
