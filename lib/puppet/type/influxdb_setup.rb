@@ -16,7 +16,7 @@ Puppet::ResourceApi.register_type(
     password   => 'admin',
   }
 EOS
-  features: ['canonicalize'],
+  features: ['canonicalize', 'custom_insync'],
   attributes: {
     ensure: {
       type: 'Enum[present, absent]',
@@ -46,7 +46,7 @@ EOS
     password: {
       type: 'Sensitive[String]',
       desc: 'Initial admin user password',
-      behavior: :parameter
+      behavior: :init_only
     },
     host: {
       type: 'Optional[String]',

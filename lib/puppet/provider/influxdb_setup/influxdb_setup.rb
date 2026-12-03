@@ -58,6 +58,13 @@ class Puppet::Provider::InfluxdbSetup::InfluxdbSetup < Puppet::ResourceApi::Simp
     context.warning('Unable to update setup resource')
   end
 
+  def insync?(_context, _name, property_name, _is, _should)
+    # InfluxDB does not return the initial password, and it cannot be updated here.
+    return true if property_name == :password
+
+    nil # rubocop:disable Style/ReturnNilInPredicateMethodDefinition -- Resource API uses nil for its default comparison.
+  end
+
   def delete(context, _name)
     context.warning('Unable to delete setup resource')
   end

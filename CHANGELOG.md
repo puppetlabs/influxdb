@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) and this project adheres to [Semantic Versioning](http://semver.org).
 
+## [v4.0.0](https://github.com/puppetlabs/influxdb/compare/v3.0.1...v4.0.0) (2026-12-02)
+
+### Breaking Changes
+
+- Drop support for CentOS 7, Scientific Linux 7, Ubuntu 18.04 and 20.04, and SLES 12 by @MartyEwings in https://github.com/puppetlabs/influxdb/pull/130
+
+### Added
+
+- Declare support for AlmaLinux 9 and Debian 12 by @MartyEwings in https://github.com/puppetlabs/influxdb/pull/130
+- Allow puppetlabs/stdlib 10.x by @imaqsood in https://github.com/puppetlabs/influxdb/pull/132
+- Allow puppet/archive 9.x by @bastelfreak in https://github.com/puppetlabs/influxdb/pull/133
+
+### Fixed
+
+- (PUPSUP-200) Fix the initial setup password sensitivity warning without attempting to update existing passwords ([#134](https://github.com/puppetlabs/influxdb/issues/134))
+- Update InfluxData's signing key fingerprint by @pebtron in https://github.com/puppetlabs/influxdb/pull/124
+- Defer provider host and token file defaults until first use, avoiding Facter lookups at module load by @actowery in https://github.com/puppetlabs/influxdb/pull/129
+
 ## [v3.0.1](https://github.com/puppetlabs/influxdb/compare/v3.0.0...v3.0.1) (2026-02-05)
 
 ### Fixed
